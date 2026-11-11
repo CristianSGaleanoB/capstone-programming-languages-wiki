@@ -1,10 +1,10 @@
-# Semana 2 - Parte 1: diseño inicial del lenguaje Lucky
+# 1. Diseño del lenguaje Lucky
 
 ## Propósito de esta entrega
 
 En este Capstone voy a defender **Lucky**, el cual va a ser un mini lenguaje tipado para trabajar con valores enteros y estructuras de control sencillas. Para desarrollar Lucky escogí Java porque con este lenguaje puedo construir el intérprete y avanzar con los demás puntos del Capstone.
 
-Lucky lleva el nombre de mi perro. Para la salida escogí `bark`, inspirado en su ladrido. Para el ciclo escogí `wap`, inspirado en el movimiento de su cola.
+Este lenguaje está inspirado en mi viejito, un perro llamado Lucky. Para la salida escogí `bark`, inspirado en su ladrido. Para el ciclo escogí `wap`, inspirado en cómo mueve la cola; lo usaré para repetir instrucciones mientras se cumpla una condición.
 
 Quiero que Lucky tome una estructura familiar de los lenguajes con llaves, pero que utilice palabras clave propias para expresar su intención de manera directa:
 
@@ -128,3 +128,5 @@ En Java, planeo convertir cada elemento de esta representación en una clase o `
 ## Próximo paso
 
 En la Semana 3 implementaré el intérprete de Lucky en Java. Cuando esté listo, ejecutaré el programa de referencia y agregaré una traza real de los cambios de las variables en cada paso.
+
+Continúo con el [diseño del intérprete](../02-interprete/diseno).

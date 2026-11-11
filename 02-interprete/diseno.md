@@ -1,4 +1,4 @@
-# Diseño del intérprete de Lucky
+# 2. Diseño del intérprete de Lucky
 
 Quiero construir el intérprete de Lucky en Java por etapas. Este documento describe una propuesta de trabajo; las interfaces, carpetas y reglas pendientes pueden cambiar antes de implementarlas.
 
@@ -11,7 +11,7 @@ num luckyAge = 2 * 7;
 bark luckyAge;
 ```
 
-El resultado esperado es `14`. Después ampliaré el intérprete para ejecutar el programa de referencia de [diseño del lenguaje](lucky-language-design), con tres variables, comparación, `if`, `wap` y salida. La entrega también necesita una traza real de los cambios de variables.
+El resultado esperado es `14`. Después ampliaré el intérprete para ejecutar el programa de referencia del [diseño del lenguaje](../01-diseno/lenguaje), con tres variables, comparación, `if`, `wap` y salida. La entrega también necesita una traza real de los cambios de variables.
 
 ## Flujo propuesto
 

@@ -1,15 +1,14 @@
 # Lucky Capstone
 
-En esta Wiki voy documentando el desarrollo del Capstone de Programming Languages. El proyecto consiste en crear Lucky, un mini-lenguaje que implementaré en Java a lo largo de las semanas del módulo.
+Lucky es un mini-lenguaje que voy a construir en Java. Su nombre viene de mi viejito, un perro llamado Lucky: `bark` representa su ladrido y `wap` está inspirado en cómo mueve la cola. En esta wiki documento el diseño y el desarrollo del proyecto.
 
-## Entrega actual
+## Recorrido del proyecto
 
-| Semana | Entrega | Estado |
-| --- | --- | --- |
-| 2 | Diseño del lenguaje y representación interna | En elaboración |
-| 3 | Intérprete y traza de ejecución | Pendiente |
+| Orden | Trabajo | Estado | Documentación |
+| --- | --- | --- | --- |
+| 1 | Diseño del lenguaje y representación interna | En elaboración | [Diseño de Lucky](01-diseno/lenguaje) |
+| 2 | Diseño del intérprete y la traza | Propuesta; implementación pendiente | [Diseño del intérprete](02-interprete/diseno) |
 
-## Documentación
+## Código del proyecto
 
-- [Semana 2 - Parte 1: diseño inicial del lenguaje Lucky](lucky-language-design)
-- [Diseño del intérprete de Lucky](lucky-interpreter-design)
+El trabajo de implementación estará en el [repositorio de Lucky en GitLab](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). Todavía no he implementado el intérprete.
