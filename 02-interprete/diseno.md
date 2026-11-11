@@ -31,6 +31,26 @@ flowchart LR
 
 Un token identifica una pieza del texto, como `num`, un nombre o `*`. El parser comprueba su orden y construye el AST: objetos que representan declaraciones, operaciones, comparaciones y bloques. El intérprete recorre esos objetos y mantiene el estado de las variables.
 
+## AST de una multiplicación
+
+Para entender cómo representaría una declaración, uso este fragmento de Lucky:
+
+```lucky
+num luckyAge = 2 * 7;
+```
+
+El AST es un árbol que muestra la estructura de la instrucción y la relación entre sus partes. No es una lista de pasos ejecutados ni contiene todavía el resultado de la operación.
+
+```mermaid
+flowchart TD
+    A[Declaración num] --> B[Nombre: luckyAge]
+    A --> C[Multiplicación]
+    C --> D[Número: 2]
+    C --> E[Número: 7]
+```
+
+Cuando construya el intérprete, este recorrerá el árbol: evaluará los números, calculará `2 * 7` y guardará el resultado `14` en `luckyAge`. Es el comportamiento esperado del diseño, no una ejecución observada. La traza registrará los pasos que realmente ocurran durante la ejecución.
+
 ## Reglas del lenguaje
 
 - `num` declara una variable entera con signo; debo declararla antes de usarla.
