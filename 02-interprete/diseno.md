@@ -59,7 +59,7 @@ En el AST propongo distinguir expresiones de sentencias. Una comparación reúne
 
 La traza debe mostrar los cambios reales del entorno. Para cada declaración o asignación, el intérprete puede emitir un evento con el paso, la operación y una copia del estado después del cambio. Para entender el ciclo también puede registrar el resultado de sus condiciones; la salida de `bark` se puede identificar como un evento separado.
 
-Para el ejemplo inicial, una traza esperada —todavía no es una ejecución real— sería:
+Para el ejemplo inicial, una traza esperada, que todavía no es una ejecución real, sería:
 
 ```text
 Paso 1: declarar luckyAge = 14  Estado: {luckyAge: 14}
