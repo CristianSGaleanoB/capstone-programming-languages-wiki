@@ -1,3 +1,6 @@
+---
+title: Diseño
+---
 # 2. Diseño del intérprete de Lucky
 
 Quiero construir el intérprete de Lucky en Java por etapas. Este documento describe una propuesta de trabajo; las interfaces, carpetas y reglas pendientes pueden cambiar antes de implementarlas.
@@ -44,7 +47,7 @@ Antes de implementar debo precisar el rango de los enteros, qué ocurre si una o
 Estas son responsabilidades y datos de entrada y salida, no código ya implementado. Decidiré durante la construcción si cada responsabilidad necesita una interfaz Java o si una clase sencilla es suficiente.
 
 | Responsabilidad | Recibe | Entrega o efecto |
-| --- | --- | --- |
+|-----------------|--------|------------------|
 | Lector | Ruta del archivo | Texto del programa o error de lectura |
 | Lexer | Texto | Tokens o error léxico |
 | Parser | Tokens | Programa representado como AST o error de sintaxis |
