@@ -16,20 +16,43 @@ bark luckyAge;
 
 La salida es `14`. El intérprete también ejecuta el programa de referencia del [diseño del lenguaje](../01-diseno/lenguaje), con tres variables, comparación, `if`, `wap` y salida. Más abajo incluyo un fragmento de la traza real.
 
-## Flujo del intérprete
+## Cómo procesa Lucky un programa
 
-```mermaid
-flowchart LR
-    A[Archivo Lucky] --> B[Lectura como texto]
-    B --> C[Lexer: texto a tokens]
-    C --> D[Parser: tokens a AST]
-    D --> E[Intérprete: ejecuta el AST]
-    E --> F[Salida de bark]
-    E --> G[Traza de ejecución]
-    E --> H[Estado de variables]
+Uso la primera declaración del archivo `examples/lucky.lky` para seguir el recorrido:
+
+```lucky
+num luckyAge = 7 * 2;
 ```
 
-Un token identifica una pieza del texto, como `num`, un nombre o `*`. El parser comprueba su orden y construye el AST: objetos que representan declaraciones, operaciones, comparaciones y bloques. El intérprete recorre esos objetos y mantiene el estado de las variables.
+El diagrama muestra qué recibe y qué produce cada etapa. La lista de tokens y el AST representan esta declaración; el archivo completo contiene otras instrucciones que el intérprete también procesa.
+
+```mermaid
+flowchart TD
+    archivo["Archivo examples/lucky.lky"] --> lectura["Lucky lee el archivo como texto"]
+    lectura --> lexer["Lexer reconoce y clasifica las piezas"]
+    lexer --> tokens["Tokens: NUM, IDENTIFIER, EQUALS, NUMBER, STAR, NUMBER, SEMICOLON"]
+    tokens --> parser["Parser comprueba el orden y construye el AST"]
+    parser --> ast["AST: declaración de luckyAge con multiplicación de 7 y 2"]
+    ast --> interprete["Interpreter evalúa la multiplicación y ejecuta la declaración"]
+    interprete --> estado["Entorno: luckyAge = 14"]
+    interprete --> traza["Traza: registra la declaración y el estado"]
+    estado --> programa["El intérprete ejecuta las demás declaraciones y comprueba if"]
+    programa --> ciclo{"¿countdown es mayor que finish?"}
+    ciclo -->|"Sí"| salida["bark muestra countdown y después se resta 1"]
+    salida --> ciclo
+    ciclo -->|"No"| fin["Termina el ciclo"]
+```
+
+| Etapa | Qué hace con el ejemplo | Código que interviene |
+| --- | --- | --- |
+| Lectura | Recibe la ruta y lee el contenido del archivo como texto. | `Lucky` y `Files.readString` de Java. |
+| Análisis léxico | Reconoce `num`, `luckyAge`, `=`, `7`, `*`, `2` y `;`. Entrega un `Token` con tipo y texto para cada pieza. | `Lexer`, `Token` y `TokenType`. |
+| Análisis sintáctico | Comprueba que los tokens formen una declaración válida y construye sus nodos. | `Parser`. |
+| Representación | Guarda la declaración y su multiplicación como estructura; todavía no calcula el resultado. | `Declaration`, `MultiplyExpression` y `NumberExpression`, dentro del `Program`. |
+| Ejecución | Evalúa `7 * 2`, guarda `luckyAge = 14` y continúa con el resto de las instrucciones. | `Interpreter` y su mapa de variables. |
+| Salida y traza | `bark` muestra un valor; la traza informa cada paso y el estado de las variables. En este ejemplo, el primer `bark` del ciclo muestra `14`. | Destinos de salida y traza recibidos por `Interpreter`. |
+
+El lexer informa un error si encuentra un carácter que no reconoce; el parser informa errores de sintaxis, como un punto y coma ausente. Durante la ejecución, el intérprete también puede informar errores, por ejemplo, si se usa una variable no declarada.
 
 ## AST de una multiplicación
 
