@@ -3,20 +3,20 @@ title: Diseño
 ---
 # 2. Diseño del intérprete de Lucky
 
-Quiero construir el intérprete de Lucky en Java por etapas. Este documento describe una propuesta de trabajo; las interfaces, carpetas y reglas pendientes pueden cambiar antes de implementarlas.
+Construí una primera versión del intérprete de Lucky en Java. Este documento conserva el diseño y señala las decisiones y limitaciones de la implementación actual.
 
-## Qué quiero ejecutar
+## Primer ejemplo
 
-Empezaré con una declaración, una multiplicación y una salida:
+El intérprete puede ejecutar una declaración, una multiplicación y una salida:
 
 ```lucky
-num luckyAge = 2 * 7;
+num luckyAge = 7 * 2;
 bark luckyAge;
 ```
 
-El resultado esperado es `14`. Después ampliaré el intérprete para ejecutar el programa de referencia del [diseño del lenguaje](../01-diseno/lenguaje), con tres variables, comparación, `if`, `wap` y salida. La entrega también necesita una traza real de los cambios de variables.
+La salida es `14`. El intérprete también ejecuta el programa de referencia del [diseño del lenguaje](../01-diseno/lenguaje), con tres variables, comparación, `if`, `wap` y salida. Más abajo incluyo un fragmento de la traza real.
 
-## Flujo propuesto
+## Flujo del intérprete
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,7 @@ Un token identifica una pieza del texto, como `num`, un nombre o `*`. El parser 
 Para entender cómo representaría una declaración, uso este fragmento de Lucky:
 
 ```lucky
-num luckyAge = 2 * 7;
+num luckyAge = 7 * 2;
 ```
 
 El AST es un árbol que muestra la estructura de la instrucción y la relación entre sus partes. No es una lista de pasos ejecutados ni contiene todavía el resultado de la operación.
@@ -45,67 +45,65 @@ El AST es un árbol que muestra la estructura de la instrucción y la relación 
 flowchart TD
     A[Declaración num] --> B[Nombre: luckyAge]
     A --> C[Multiplicación]
-    C --> D[Número: 2]
-    C --> E[Número: 7]
+    C --> D[Número: 7]
+    C --> E[Número: 2]
 ```
 
-Cuando construya el intérprete, este recorrerá el árbol: evaluará los números, calculará `2 * 7` y guardará el resultado `14` en `luckyAge`. Es el comportamiento esperado del diseño, no una ejecución observada. La traza registrará los pasos que realmente ocurran durante la ejecución.
+El intérprete recorre el árbol, evalúa los números, calcula `7 * 2` y guarda `14` en `luckyAge`. La traza registra los pasos que ocurren durante la ejecución.
 
 ## Reglas del lenguaje
 
 - `num` declara una variable entera con signo; debo declararla antes de usarla.
-- Una asignación actualiza una variable existente. Las expresiones aritméticas previstas usan `+`, `-` y `*`.
+- Una asignación actualiza una variable existente. Las expresiones aritméticas usan `+`, `-` y `*`; la multiplicación tiene prioridad.
 - Una condición compara dos expresiones con `>`, `<` o `==`. `if` ejecuta su bloque cuando la condición es verdadera.
 - `wap` vuelve a evaluar su condición antes de cada iteración y ejecuta su bloque mientras sea verdadera.
 - `bark` muestra un valor en consola. Las sentencias terminan en `;` y los bloques usan llaves.
 - No incluiré por ahora decimales, cadenas, funciones, arreglos, `else`, división ni expresiones aritméticas anidadas con paréntesis.
 
-Antes de implementar debo precisar el rango de los enteros, qué ocurre si una operación lo supera, las reglas de nombres y los errores de declaración. Tampoco he decidido todavía el alcance de una variable declarada dentro de un bloque.
+La implementación usa enteros de 32 bits con signo y reporta errores por desbordamiento, variables no declaradas y declaraciones duplicadas. Los literales admiten hasta `2147483647`, incluso después de un signo negativo. Los nombres empiezan con una letra o `_` y pueden continuar con letras, dígitos o `_`. Las variables comparten un único entorno, incluidas las declaradas dentro de bloques. Por ello, volver a declarar una variable dentro de un ciclo produce un error si el bloque se ejecuta por segunda vez.
 
-## Interfaces propuestas
+## Componentes y responsabilidades
 
-Estas son responsabilidades y datos de entrada y salida, no código ya implementado. Decidiré durante la construcción si cada responsabilidad necesita una interfaz Java o si una clase sencilla es suficiente.
+Estos componentes ya existen en el código. La tabla describe sus responsabilidades, no implica que cada fila corresponda a una interfaz Java independiente.
 
 | Responsabilidad | Recibe | Entrega o efecto |
 |-----------------|--------|------------------|
-| Lector | Ruta del archivo | Texto del programa o error de lectura |
-| Lexer | Texto | Tokens o error léxico |
-| Parser | Tokens | Programa representado como AST o error de sintaxis |
-| Intérprete | AST | Ejecuta sentencias y evalúa expresiones y condiciones |
-| Entorno | Nombres y valores enteros | Guarda y consulta el estado de las variables |
-| Salida | Valor de `bark` | Escribe el valor en el destino elegido |
-| Traza | Evento y estado de variables | Registra un paso de ejecución |
+| `Lucky` | Ruta del archivo | Lee el texto y conecta las etapas |
+| `Lexer` | Texto | Entrega tokens o informa un error léxico |
+| `Parser` | Tokens | Construye un `Program` o informa un error de sintaxis |
+| `Interpreter` | `Program` | Ejecuta sentencias y evalúa expresiones y condiciones |
+| Entorno del intérprete | Nombres y valores enteros | Guarda las variables en un mapa |
+| Salida y traza | Valores y eventos | Se envían a los destinos recibidos por el intérprete |
 
-En el AST propongo distinguir expresiones de sentencias. Una comparación reúne dos expresiones y un operador; `if` y `wap` contienen una condición y un bloque de sentencias. El intérprete evalúa la condición de `wap` de nuevo en cada vuelta, no solo al entrar al ciclo.
+El AST distingue expresiones y sentencias mediante las interfaces `Expression` y `Statement`. Una comparación se representa con `BinaryExpression`; `IfStatement` y `Wap` contienen una condición y un bloque. El intérprete evalúa la condición de `wap` de nuevo en cada vuelta.
 
-## Traza propuesta
+## Traza de ejecución
 
-La traza debe mostrar los cambios reales del entorno. Para cada declaración o asignación, el intérprete puede emitir un evento con el paso, la operación y una copia del estado después del cambio. Para entender el ciclo también puede registrar el resultado de sus condiciones; la salida de `bark` se puede identificar como un evento separado.
+El intérprete envía una línea de texto por cada declaración, asignación, salida `bark` y evaluación de una condición. Cada línea incluye el número de paso, el evento y los valores actuales del mapa de variables. En la aplicación de consola, `bark` usa la salida estándar y la traza usa la salida de errores; así puedo diferenciarlas.
 
-Para el ejemplo inicial, una traza esperada, que todavía no es una ejecución real, sería:
-
-```text
-Paso 1: declarar luckyAge = 14  Estado: {luckyAge: 14}
-Paso 2: bark luckyAge            Salida: 14
-```
-
-Separar la traza de la salida permite revisar los pasos sin confundirlos con los valores que imprime el programa. Definiré el formato final cuando construya esa parte.
-
-## Organización propuesta
+## Organización del código
 
 ```text
-src/
-  main/java/        código del intérprete
-  test/java/        pruebas automatizadas
-examples/           programas Lucky de prueba
+src/main/java/lucky/
+  lexer/             tokens y análisis léxico
+  ast/               expresiones y sentencias
+  parser/            construcción del AST
+  runtime/           ejecución y traza
+  Lucky.java         entrada del programa
+src/test/java/lucky/ pruebas automatizadas
+examples/            programas Lucky de ejemplo
 ```
 
-Dentro del código podré separar lectura, análisis, AST y ejecución en paquetes cuando lo necesite. El comando de ejecución y la herramienta de pruebas se decidirán antes de implementarlos; no están disponibles todavía.
+Para compilar y ejecutar las pruebas en PowerShell uso `powershell -NoProfile -File scripts/test.ps1`. Después ejecuto el ejemplo con `java -cp build/classes lucky.Lucky examples/lucky.lky`. La salida de `bark` va a la salida estándar y la traza a la salida de errores.
 
-## Pruebas previstas
+## Pruebas implementadas
 
-Comenzaré con una prueba que compruebe el resultado del programa inicial y casos de error como un carácter desconocido, una declaración incompleta y una variable no declarada. Al agregar comparación y `wap`, probaré condiciones verdaderas y falsas, y un ciclo que termine. Para la traza comprobaré los cambios de estado y su orden. Registraré solo resultados observados al ejecutar las pruebas.
+Las pruebas comprueban el programa inicial, la tokenización, el AST, el ciclo y errores como caracteres desconocidos, declaraciones incompletas, variables no declaradas y declaraciones duplicadas. La implementación todavía no incorpora transpilador, WebAssembly ni optimización.
 
-## Punto pendiente de la guía
+## Ejecución observada
 
-La guía menciona un puente a un intérprete como Python o JavaScript para las asignaciones. Mi propuesta es evaluarlas en Java, pero necesito confirmar con la profesora si exige ese puente. No asumiré que la duda está resuelta.
+Ejecuté `java -cp build/classes lucky.Lucky examples/lucky.lky` después de compilar. El programa mostró los números de `14` a `1` y terminó con código `0`. Estos pasos son un fragmento de la traza real:
+
+![alt text](image.png)
+
+Al final, `countdown` llegó a `0` y la condición de `wap` fue falsa. `luckyAge` conservó el valor `14`.
