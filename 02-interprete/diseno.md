@@ -109,7 +109,9 @@ El intérprete envía una línea de texto por cada declaración, asignación, sa
 ```text
 src/main/java/lucky/
   lexer/             tokens y análisis léxico
-  ast/               expresiones y sentencias
+  ast/               representación del programa
+    expression/      números, variables y operaciones
+    statement/       declaraciones y otras sentencias
   parser/            construcción del AST
   runtime/           ejecución y traza
   Lucky.java         entrada del programa
