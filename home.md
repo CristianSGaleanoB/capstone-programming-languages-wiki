@@ -15,8 +15,8 @@ flowchart LR
 
 | Stage | Status | Documentation |
 | --- | --- | --- |
-| Language design | Implemented | [Lucky language](01-diseno/lenguaje) |
-| Interpreter and trace | Implemented | [Interpreter](02-interprete/diseno) |
+| Language design | Implemented | [Lucky language](01-language/language) |
+| Interpreter and trace | Implemented | [Interpreter](02-interpreter/interpreter) |
 | C transpiler and optimization | Implemented locally | [C transpiler and optimization](03-transpiler/design) |
 | WebAssembly and full build | Future stages | See the course guide |
 
