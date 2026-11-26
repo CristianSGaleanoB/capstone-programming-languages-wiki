@@ -1,76 +1,34 @@
-# 1. Diseño del lenguaje Lucky
+# 1. Lucky language design
 
-## Propósito de esta entrega
+I named this language after my old dog Lucky. `bark` represents his bark, and `wap` represents the movement of his tail. I chose Java to build the toolchain.
 
-En este Capstone voy a defender **Lucky**, un mini lenguaje que trabaja con valores enteros y estructuras de control sencillas. Escogí Java para construir el intérprete y avanzar con los demás puntos del Capstone.
+## Java and documentation conventions
 
-Este lenguaje está inspirado en mi viejito, un perro llamado Lucky. Para la salida escogí `bark`, inspirado en su ladrido. Para el ciclo escogí `wap`, inspirado en cómo mueve la cola; lo usaré para repetir instrucciones mientras se cumpla una condición.
+I write wiki pages and Java comments in English. A short Javadoc before each public production type explains its purpose; additional comments describe non-obvious rules or contracts.
 
-Quiero que Lucky tome una estructura familiar de los lenguajes con llaves, pero que utilice palabras clave propias para expresar su intención de manera directa:
+| Element | Convention | Example |
+| --- | --- | --- |
+| Package | lowercase | `lucky.parser` |
+| Class, record, interface, enum | PascalCase | `NumberExpression` |
+| Method, variable, record component | camelCase | `luckyAge` |
+| Enum value or constant | UPPER_SNAKE_CASE | `EQUAL_EQUAL` |
+| Test class | concept followed by `Test` | `ParserTest` |
 
-- `num` declara un valor entero.
-- `bark` muestra un valor en consola.
-- `wap` repite un bloque mientras una condición sea verdadera.
+I name interfaces by their role, such as `Statement`, without requiring an `I` prefix.
 
-Con estas decisiones busco que el lenguaje sea fácil de leer, pero que se distinga de Java, C o Python sin introducir reglas difíciles de interpretar.
-
-## Decisiones de diseño actuales
-
-La primera versión del intérprete admite las siguientes capacidades:
-
-| Capacidad | Forma en Lucky |
+| Feature | Lucky syntax |
 | --- | --- |
-| Variables enteras | `num lives = 4;` |
-| Asignaciones | `lives = lives - 1;` |
-| Operaciones aritméticas | `+`, `-`, `*` |
-| Comparaciones | `>`, `<`, `==` |
-| Bloques | `{ ... }` |
-| Condicional | `if (condition) { ... }` |
-| Ciclo | `wap (condition) { ... }` |
-| Salida | `bark value;` |
+| Integer declaration | `num luckyAge = 7 * 2;` |
+| Assignment | `countdown = countdown - 1;` |
+| Arithmetic | `+`, `-`, `*` |
+| Comparison | `>`, `<`, `==` |
+| Conditional | `if (condition) { ... }` |
+| Loop | `wap (condition) { ... }` |
+| Output | `bark value;` |
 
-## Sintaxis implementada
+## Example program
 
-### Declaraciones y asignaciones
-
-Todas las variables de esta versión son de tipo `num` y representan números enteros con signo.
-
-```lucky
-num lives = 4;
-num bonus = 2;
-num total = lives * bonus;
-
-total = total - 1;
-```
-
-Debo declarar una variable antes de usarla. La asignación posterior no vuelve a escribir `num`.
-
-### Expresiones y condiciones
-
-Las expresiones aritméticas usan valores enteros o variables previamente declaradas. La multiplicación tiene prioridad sobre la suma y la resta. Las condiciones comparan dos expresiones aritméticas y requieren paréntesis.
-
-```lucky
-total = lives + bonus;
-
-if (total == 6) {
-    bark total;
-}
-```
-
-### Bloques y ciclo
-
-Los bloques se delimitan con llaves. `wap` vuelve a evaluar su condición antes de iniciar cada iteración.
-
-```lucky
-wap (total > 0) {
-    bark total;
-    total = total - 1;
-}
-```
-
-## Programa de referencia
-
-Este programa reúne tres variables, una operación aritmética, una comparación, un ciclo y una salida en consola. `luckyAge` representa los 14 años de Lucky mediante `7 * 2`; uso una variable separada para la cuenta regresiva y así conservo su edad.
+Lucky is 14 years old. I keep his age in `luckyAge` and use `countdown` for the loop so the original age stays unchanged.
 
 ```lucky
 num luckyAge = 7 * 2;
@@ -85,45 +43,21 @@ if (countdown > finish) {
 }
 ```
 
-## Límites definidos para esta versión
+The interpreter prints the numbers from 14 to 1. The loop checks its condition before each iteration.
 
-Esta versión no incluye decimales, cadenas de texto, funciones, arreglos, `else`, división ni paréntesis para agrupar expresiones aritméticas. Las sentencias simples terminan con `;` y los bloques usan `{` y `}`. Un ciclo cuya condición nunca sea falsa no terminará por sí solo.
+## Internal representation
 
-Estas restricciones no son errores: delimitan el alcance inicial del prototipo. Si más adelante agrego una capacidad, documentaré el cambio correspondiente en el intérprete y el transpiler.
+The parser builds an abstract syntax tree (AST). For the first declaration, the tree contains the operation, not its calculated result:
 
-## Representación interna
-
-El intérprete no ejecuta el texto directamente. El parser lo representa mediante objetos que describen cada instrucción. La siguiente estructura muestra un pseudo-AST del programa de referencia:
-
-```text
-Program(
-    statements = [
-        Declare(name = "luckyAge", value = Multiply(Number(7), Number(2))),
-        Declare(name = "countdown", value = Variable("luckyAge")),
-        Declare(name = "finish", value = Number(0)),
-        If(
-            condition = GreaterThan(Variable("countdown"), Variable("finish")),
-            body = [
-                Wap(
-                    condition = GreaterThan(Variable("countdown"), Variable("finish")),
-                    body = [
-                        Bark(Variable("countdown")),
-                        Assign(
-                            name = "countdown",
-                            value = Subtract(Variable("countdown"), Number(1))
-                        )
-                    ]
-                )
-            ]
-        )
-    ]
-)
+```mermaid
+flowchart TD
+    declaration["Declaration: luckyAge"] --> multiply["Multiply"]
+    multiply --> left["Number: 7"]
+    multiply --> right["Number: 2"]
 ```
 
-En Java representé los elementos del AST con clases y `record`. El intérprete recorre las sentencias y mantiene un entorno con los valores de las variables. El AST podrá servir como punto de partida para estudiar la transpilación y WebAssembly en las siguientes semanas.
+## Rules and limits
 
-## Próximo paso
+Variables hold signed 32-bit integers and share one program-wide environment, including inside blocks. A variable must be declared before use. Duplicate declarations and arithmetic overflow produce errors. Integer literals cannot exceed `2147483647`, including the magnitude following a unary minus. Multiplication takes precedence over addition and subtraction. Conditions require parentheses; simple statements end with `;`.
 
-La primera versión del intérprete en Java ejecuta este programa y produce una traza. Documento la ejecución y sus límites en la siguiente página.
-
-Continúo con el [diseño del intérprete](../02-interprete/diseno).
+This version has no decimals, strings, functions, arrays, `else`, division, or grouping parentheses in arithmetic expressions. It has no interactive input statement. A `wap` loop can run forever if its condition never becomes false.

@@ -1,14 +1,23 @@
 # Lucky Capstone
 
-Lucky es un mini-lenguaje con un intérprete en Java. Su nombre viene de mi viejito, un perro llamado Lucky: `bark` representa su ladrido y `wap` está inspirado en cómo mueve la cola. En esta wiki documento el diseño y el desarrollo del proyecto.
+I named Lucky after my old dog. `bark` is inspired by his bark and `wap` by the way he wags his tail. I built the language toolchain in Java.
 
-## Recorrido del proyecto
+```mermaid
+flowchart LR
+    source["Lucky program"] --> ast["Lexer + parser + AST"]
+    ast --> interpret["Java interpreter"]
+    ast --> optimize["Optional constant folding"]
+    ast --> transpile["C transpiler"]
+    optimize --> transpile
+    transpile --> compile["C compiler"]
+    compile --> run["Program output"]
+```
 
-| Orden | Trabajo | Estado | Documentación |
-| --- | --- | --- | --- |
-| 1 | Diseño del lenguaje y representación interna | Definido, sujeto a mejoras | [Diseño de Lucky](01-diseno/lenguaje) |
-| 2 | Intérprete y traza | Primera versión implementada | [Diseño del intérprete](02-interprete/diseno) |
+| Stage | Status | Documentation |
+| --- | --- | --- |
+| Language design | Implemented | [Lucky language](01-diseno/lenguaje) |
+| Interpreter and trace | Implemented | [Interpreter](02-interprete/diseno) |
+| C transpiler and optimization | Implemented locally | [C transpiler and optimization](03-transpiler/design) |
+| WebAssembly and full build | Future stages | See the course guide |
 
-## Código del proyecto
-
-El código de la primera versión del intérprete está disponible en el [repositorio de Lucky en GitLab](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone).
+I keep the code in the [Lucky repository](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). This wiki describes the local working version; the newest changes need to be published separately.
