@@ -43,6 +43,21 @@ flowchart TD
 
 The AST represents the operation so the interpreter, optimizer, and C generator can process the same program structure. Building the tree does not execute the multiplication.
 
+## How a loop ends
+
+The interpreter checks the `wap` condition before the first iteration and again after each one. The Java `while` ends when that check returns `false`:
+
+```java
+boolean shouldRepeat = checkLoopCondition(loop);
+
+while (shouldRepeat) {
+    loop.body().forEach(this::executeStatement);
+    shouldRepeat = checkLoopCondition(loop);
+}
+```
+
+If the Lucky condition never becomes false, the program keeps running.
+
 ## Run and test
 
 From the repository root in PowerShell:

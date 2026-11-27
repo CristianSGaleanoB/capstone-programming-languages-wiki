@@ -17,7 +17,8 @@ flowchart LR
 | --- | --- | --- |
 | Language design | Implemented | [Lucky language](01-language/language) |
 | Interpreter and trace | Implemented | [Interpreter](02-interpreter/interpreter) |
-| C transpiler and optimization | Implemented locally | [C transpiler and optimization](03-transpiler/design) |
+| C transpiler and optimization | Implemented | [C transpiler and optimization](03-transpiler/design) |
+| Midterm assembly translation | In review ([MR !1](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone/-/merge_requests/1)) | [Capstone Mid Term](04-capstone-mid-term/capstone-mid-term) |
 | WebAssembly and full build | Future stages | See the course guide |
 
-I keep the code in the [Lucky repository](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). This wiki describes the local working version; the newest changes need to be published separately.
+I keep the code in the [Lucky repository](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). The midterm changes are in merge request !1 until it is merged into `main`.
