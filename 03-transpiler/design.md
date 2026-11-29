@@ -2,6 +2,8 @@
 
 I chose C as the target because the course guide accepts C and it offers a route toward the later WebAssembly stage. The transpiler is implemented in Java and reuses the same lexer, parser, and AST as the interpreter.
 
+`CTranspiler` implements the `Transpiler` interface: it receives a `Program` and returns source text. The [assembly target](../04-capstone-mid-term/capstone-mid-term) implements the same contract and generates its code directly from the AST, without going through C.
+
 ```mermaid
 flowchart LR
     input["Lucky source file"] --> parser["Lexer + parser"]

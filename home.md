@@ -7,10 +7,10 @@ flowchart LR
     source["Lucky program"] --> ast["Lexer + parser + AST"]
     ast --> interpret["Java interpreter"]
     ast --> optimize["Optional constant folding"]
-    ast --> transpile["C transpiler"]
-    optimize --> transpile
-    transpile --> compile["C compiler"]
-    compile --> run["Program output"]
+    ast --> contract["Transpiler interface"]
+    optimize --> contract
+    contract --> c["CTranspiler: C code"] --> compile["C compiler"] --> run["Program output"]
+    contract --> asm["AssemblerTranspiler: x86-64 assembly"] --> assemble["GCC assembles and links"] --> run
 ```
 
 | Stage | Status | Documentation |
