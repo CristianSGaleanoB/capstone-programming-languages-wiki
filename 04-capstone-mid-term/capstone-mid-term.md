@@ -1,24 +1,22 @@
 # Capstone Mid Term
 
-I reuse Lucky's parser and AST to translate the exercise into x86-64 assembly. Lucky keeps its own `num` and `wap` keywords. The shared `Transpiler` interface receives a `Program` and returns generated source text.
+For the midterm I translate a Lucky program to x86-64 assembly. I keep Lucky's own words, `num` and `wap`, and reuse the same lexer, parser, and AST.
 
-The code for this page is in [merge request !1](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone/-/merge_requests/1).
+Code: [merge request !1](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone/-/merge_requests/1)
+
+## How it works
 
 ```mermaid
 flowchart LR
-    source["Lucky source"] --> parser["Lexer and parser"] --> ast["Program AST"]
-    ast --> contract["Transpiler contract"]
-    contract --> c["CTranspiler"]
-    contract --> asm["AssemblerTranspiler"]
-    asm --> intermediate["Intermediate C"] --> gcc["GCC -S"] --> assembly["x86-64 assembly"]
-    assembly --> link["GCC assembler and linker"] --> executable["Executable"]
+    source["Lucky source"] --> parser["Lexer and parser"] --> ast["AST"]
+    ast --> asm["AssemblerTranspiler"]
+    asm --> c["C code"] --> gcc["gcc -S"] --> assembly["x86-64 assembly"]
+    assembly --> executable["Executable"]
 ```
 
-`AssemblerTranspiler` reuses the C backend and calls GCC to produce GNU assembler source in Intel syntax. GCC is therefore required. This is a two-stage translation, not a direct AST-to-assembly emitter.
+`AssemblerTranspiler` does not write assembly by itself. It first uses `CTranspiler` to create C, and then asks GCC to turn that C into assembly (Intel syntax). Both transpilers share the `Transpiler` interface: they receive a `Program` and return text.
 
-## 1. Language definition
-
-This is the grammar accepted by Lucky's parser. Conditions are parenthesized and blocks use braces. The midterm program does not use `if`.
+## 1. Grammar
 
 ```text
 program       = { statement } ;
@@ -36,11 +34,27 @@ identifier    = ( letter | "_" ) { letter | digit | "_" } ;
 number        = digit { digit } ;
 ```
 
-`num`, `bark`, `if`, and `wap` are reserved words. Values are signed 32-bit integers with overflow checks, and a number literal cannot exceed `2147483647`. Lucky does not support functions, arrays, decimals, text, comments, division, `else`, the comparisons `>=`, `<=`, and `!=`, or parentheses for grouping arithmetic expressions. Variables share one program-wide scope. A loop whose condition never becomes false can run indefinitely.
+`num`, `bark`, `if`, and `wap` are reserved words. The midterm program does not use `if`.
 
-## 2. Translation to assembly
+### Limits of the language
 
-I adapted the exercise without changing Lucky's syntax. I added `bark c;` to observe the final value:
+- Only signed 32-bit integers. Overflow is an error, and a literal cannot be larger than `2147483647`.
+- No functions, arrays, decimals, text, comments, division, or `else`.
+- No `>=`, `<=`, or `!=`.
+- No parentheses to group arithmetic.
+- All variables share one scope.
+- A loop runs forever if its condition never becomes false.
+
+### Limits of the assembly translation
+
+- It needs GCC for x86-64.
+- I only tried it on Windows. Registers and calls are different on other systems.
+- The generated code can change with the GCC version.
+- `--target=asm` must be written before `--optimize`.
+
+## 2. The program and its assembly
+
+This is the exercise written in Lucky. I added `bark c;` to see the final value.
 
 ```lucky
 num a = 3;
@@ -52,31 +66,31 @@ wap (c > 0) {
 bark c;
 ```
 
-The C backend maps `a`, `b`, and `c` to slots 0, 1, and 2. GCC translates the intermediate C into assembly. The excerpts below come from the Windows x86-64 output of GCC 16.2.0 for `examples/midterm.lky`. Labels and instructions can vary with other GCC versions or platforms.
+The variables `a`, `b`, and `c` are stored in slots 0, 1, and 2. The fragments below come from GCC 16.2.0 on Windows. The comments are not part of the generated file; they explain each line.
 
-### Memory and initialization
+### Memory
 
-The assembly reserves 12 bytes for the values of the three variables (4 bytes each) and 12 bytes to record which slots are declared:
+12 bytes are reserved for the three values (4 bytes each), and 12 more to remember which variables were declared:
 
 ```asm
 .lcomm "lucky_values",12,8
 .lcomm "lucky_defined",12,8
 ```
 
-`main` passes the slot number in `ecx` and the value in `edx`. Inside `lucky_declare`, the value is written to its slot:
+`main` sends the slot in `ecx` and the value in `edx`. Inside `lucky_declare` the value is saved:
 
 ```asm
     lea rcx, 0[0+rax*4]              ; offset = slot * 4
     lea rdx, "lucky_values"[rip]     ; start of the array
-    mov eax, DWORD PTR 24[rbp]       ; value received in edx
-    mov DWORD PTR [rcx+rdx], eax     ; store it in memory
+    mov eax, DWORD PTR 24[rbp]       ; value that came in edx
+    mov DWORD PTR [rcx+rdx], eax     ; save it
 ```
 
-`lucky_assign` uses the same kind of store when the loop updates `c`.
+`lucky_assign` saves the new value of `c` in the same way.
 
 ### Arithmetic
 
-Addition happens inside `lucky_add`:
+Inside `lucky_add`:
 
 ```asm
     add rax, rdx
@@ -84,7 +98,7 @@ Addition happens inside `lucky_add`:
     call "lucky_checked"
 ```
 
-Subtraction happens inside `lucky_sub`:
+Inside `lucky_sub`:
 
 ```asm
     sub rax, rdx
@@ -92,11 +106,9 @@ Subtraction happens inside `lucky_sub`:
     call "lucky_checked"
 ```
 
-Both operations use 64-bit registers. `lucky_checked` then verifies that the result fits a signed 32-bit integer.
+The operation uses 64 bits, and then `lucky_checked` verifies that the result fits in 32 bits.
 
-### Control flow
-
-This is `main` from the first declaration to the end of the loop:
+### Loop and jumps
 
 ```asm
     mov edx, 3
@@ -133,47 +145,62 @@ This is `main` from the first declaration to the end of the loop:
     jg .L21                          ; repeat while c > 0
 ```
 
-I added the comments to explain the generated instructions. `jmp` goes to the first condition check, and `jg` returns to the loop body while `c` is greater than zero.
+`jmp` goes to the condition before the first iteration. `jg` goes back to the body while `c` is greater than zero.
 
-### Execution evidence
+## 3. Run and results
 
-These screenshots come from runs on Windows with x86-64 GCC 16.2.0, at commit `cb73b92`. Java and GCC must be available on `PATH`.
+From the repository root, with Java and GCC on `PATH`:
 
-The full test suite passed, including the assembly integration test:
+```powershell
+powershell -NoProfile -File scripts/test.ps1
+java -cp build/classes lucky.Transpile --target=asm examples/midterm.lky build/midterm.s
+gcc build/midterm.s -o build/midterm.exe
+./build/midterm.exe
+```
+
+The screenshots were taken on Windows with GCC 16.2.0, at commit `1a8edfe`.
+
+All tests pass:
 
 ![Test suite output](midterm-01-tests.png)
 
-I generated the assembly, linked it, and ran the executable. It printed `0`, the final value of `c`:
+The program is translated, linked, and executed. It prints `0`, the final value of `c`:
 
 ![Assembly generation and execution](midterm-02-run.png)
 
-The generated file contains the reserved memory, the addition, the subtraction, and the jumps explained above:
+Memory, addition, subtraction, and jumps in the generated file:
 
 ![Selected lines of the generated assembly](midterm-03-assembly.png)
 
-The interpreter trace of the same program shows `c` going from 8 to 0, ending with `wap false`:
+The interpreter trace shows `c` going from 8 to 0 and ending with `wap false`:
 
 ![Interpreter trace of the midterm program](midterm-05-trace.png)
 
-## 3. Compiler phases and execution strategies
+## 4. Compiler phases
 
-| Phase | Role for this example |
+| Phase | In this example |
 | --- | --- |
-| Lexical analysis | Recognize names, numbers, keywords, and operators as tokens. |
-| Syntax analysis | Check their structure and construct the AST. |
-| Semantic analysis | Check meaning, such as whether a variable exists. Lucky currently performs declaration and variable checks during execution rather than in a separate semantic-analysis pass. |
-| Optimization | Improve the program while preserving its behavior. Lucky offers optional constant folding, which does not change this example. |
-| Code generation | Produce a target representation. Here the AST becomes C and GCC generates assembly. |
+| Lexical analysis | Splits the text into tokens: names, numbers, keywords, and symbols. |
+| Syntax analysis | Checks the order of the tokens and builds the AST. |
+| Semantic analysis | Checks meaning, for example if a variable exists. Lucky does these checks while the program runs, not in a separate pass. |
+| Optimization | Improves the program without changing what it does. Lucky has optional constant folding. |
+| Code generation | Produces the target code: first C, then assembly with GCC. |
 
-Lucky's constant folding only calculates arithmetic made of literals, such as `7 * 2`. The midterm program has no expression of that kind: `a + b` and `c - 1` use variables, and the optimizer does not propagate their values. The assembly generated with and without `--optimize` is identical. The assembly backend also calls GCC with `-O0`, so GCC optimizations are not enabled.
+### Why constant folding changes nothing here
+
+Constant folding only calculates operations between literals, such as `7 * 2`. Here `a + b` and `c - 1` use variables, and the optimizer does not follow their values. The assembly with and without `--optimize` is identical. GCC also runs with `-O0`, so it does not optimize either.
 
 ![Comparison of the assembly with and without optimization](midterm-04-constant-folding.png)
 
-An ahead-of-time (**AOT**) compiler generates machine code before the program is run. In this example, GCC assembles and links the generated file before I execute it. A just-in-time (**JIT**) compiler generates machine code during execution, potentially using runtime information; it adds compilation work during that run and is useful when repeated execution can benefit from runtime-specific decisions. Lucky does not implement its own JIT.
+### JIT and AOT
 
-## 4. Functional comparison
+An ahead-of-time (AOT) compiler creates machine code before the program runs. That is what happens here: GCC builds the executable first. It starts fast, but the build is made for one target.
 
-An imperative version updates `c` repeatedly. A functional version can pass the next value to a recursive function instead of mutating the same variable:
+A just-in-time (JIT) compiler creates machine code while the program runs. It can use information from that run to optimize code that repeats, but compiling takes time during execution. Lucky does not have a JIT.
+
+## 5. Functional comparison
+
+The same countdown written with recursion in Haskell:
 
 ```haskell
 countDown c
@@ -183,18 +210,20 @@ countDown c
 main = print (countDown (3 + 5))
 ```
 
-The recursive call represents the next iteration. Starting from 8, it returns zero when the condition becomes false. `print` performs the output. I have not executed the Haskell example.
+Instead of changing `c`, each call receives a new value. It returns zero at the end. This version is only for comparison; it has not been executed.
 
-| Aspect | Lucky (imperative) | Recursive (functional) |
+| Aspect | Lucky (imperative) | Recursion (functional) |
 | --- | --- | --- |
-| State | `c` is reassigned in the same slot. | Each call receives a new value. |
-| Repetition | `wap` jumps back to the loop body. | The function calls itself. |
-| End | The condition becomes false. | The `otherwise` case returns the value. |
-| Main concern | The result depends on the order of updates. | The recursion needs a reachable end case. |
+| State | `c` changes in the same slot. | Each call gets a new value. |
+| Repetition | `wap` jumps back to the body. | The function calls itself. |
+| End | The condition becomes false. | The `otherwise` case returns. |
+| Risk | The order of the updates matters. | It needs an end case it can reach. |
 
-## 5. Changes after the midterm presentation
+## 6. Changes after the presentation
 
-The interpreter used `while (true)` with a `break`. Now the `while` condition shows when the loop ends:
+### The loop in the interpreter
+
+It used `while (true)` with a `break`. Now the Java condition shows when the loop ends:
 
 ```java
 boolean shouldRepeat = checkLoopCondition(loop);
@@ -205,6 +234,17 @@ while (shouldRepeat) {
 }
 ```
 
-`checkLoopCondition` evaluates the Lucky condition and records it in the trace, including the final `false`. The output and the trace did not change.
+`checkLoopCondition` evaluates the Lucky condition and writes it in the trace, including the last `false`. The output and the trace are the same as before.
 
-In `ConstantFolder`, I replaced short names with descriptive ones: `left` and `right` became `optimizedLeft` and `optimizedRight`, and `a` and `b` became `leftNumber` and `rightNumber`. The behavior did not change.
+### Names in constant folding
+
+`left` and `right` are now `optimizedLeft` and `optimizedRight`. `a` and `b` are now `leftNumber` and `rightNumber`.
+
+### Small fixes
+
+- If GCC cannot run, the error now says why.
+- The assembler test removes its temporary files even when it fails.
+
+## What I would improve
+
+Generate the assembly directly from the AST, without going through C. I would also remove the repeated `instanceof` checks and treat multiplication like the other binary operations.
