@@ -9,12 +9,30 @@ Code: [merge request !1](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-36
 ```mermaid
 flowchart LR
     source["Lucky source"] --> parser["Lexer and parser"] --> ast["AST"]
-    ast --> asm["AssemblerTranspiler"]
-    asm --> c["C code"] --> gcc["gcc -S"] --> assembly["x86-64 assembly"]
-    assembly --> executable["Executable"]
+    ast --> contract["Transpiler interface"]
+    contract --> c["CTranspiler: C code"]
+    contract --> asm["AssemblerTranspiler: x86-64 assembly"]
+    asm --> gcc["GCC assembles and links"] --> executable["Executable"]
 ```
 
-`AssemblerTranspiler` does not write assembly by itself. It first uses `CTranspiler` to create C, and then asks GCC to turn that C into assembly (Intel syntax). Both transpilers share the `Transpiler` interface: they receive a `Program` and return text.
+`AssemblerTranspiler` writes the assembly directly from the AST. It does not use the C transpiler. GCC only turns the assembly file into an executable.
+
+Every target implements the same contract:
+
+```java
+public interface Transpiler {
+    String targetName();
+    String generate(Program program);
+}
+```
+
+The command picks a target from a map, so adding another transpiler means implementing the interface and adding one entry:
+
+```java
+private static final Map<String, Transpiler> TARGETS = Map.of(
+    "c", new CTranspiler(),
+    "asm", new AssemblerTranspiler());
+```
 
 ## 1. Grammar
 
@@ -47,10 +65,11 @@ number        = digit { digit } ;
 
 ### Limits of the assembly translation
 
-- It needs GCC for x86-64.
-- I only tried it on Windows. Registers and calls are different on other systems.
-- The generated code can change with the GCC version.
-- `--target=asm` must be written before `--optimize`.
+- Only x86-64 Windows (GNU assembler, Intel syntax). Other systems pass arguments in other registers.
+- GCC is needed to assemble and link the file.
+- It uses `printf`, `_write`, and `exit` from the C runtime.
+- The code is not optimized: every operation goes through the stack, and some variable checks are repeated.
+- `--target` must be written before `--optimize`.
 
 ## 2. The program and its assembly
 
@@ -66,86 +85,94 @@ wap (c > 0) {
 bark c;
 ```
 
-The variables `a`, `b`, and `c` are stored in slots 0, 1, and 2. The fragments below come from GCC 16.2.0 on Windows. The comments are not part of the generated file; they explain each line.
+The fragments below are copied from the generated file, including its comments.
 
-### Memory
+| Lucky | Assembly |
+| --- | --- |
+| Variable | A 4-byte space in `.data`, plus 1 byte that says if it was declared. |
+| Expression | The result stays in `eax`. The stack keeps the left side while the right side is calculated. |
+| `+`, `-`, `*` | `add`, `sub`, `imul`, followed by `jo` to detect overflow. |
+| `if` | `cmp` and a jump that skips the block when the condition is false. |
+| `wap` | A jump to the condition, and a conditional jump back to the body. |
+| `bark` | A call to `printf`. |
 
-12 bytes are reserved for the three values (4 bytes each), and 12 more to remember which variables were declared:
+### Memory and initialization
+
+Each variable gets its space in memory, starting at zero:
 
 ```asm
-.lcomm "lucky_values",12,8
-.lcomm "lucky_defined",12,8
+lucky_var0: .long 0    # a
+lucky_var1: .long 0    # b
+lucky_var2: .long 0    # c
+lucky_defined0: .byte 0
+lucky_defined1: .byte 0
+lucky_defined2: .byte 0
 ```
 
-`main` sends the slot in `ecx` and the value in `edx`. Inside `lucky_declare` the value is saved:
+`num a = 3;` stores the value and marks the variable as declared. The first two lines stop the program if `a` already exists:
 
 ```asm
-    lea rcx, 0[0+rax*4]              ; offset = slot * 4
-    lea rdx, "lucky_values"[rip]     ; start of the array
-    mov eax, DWORD PTR 24[rbp]       ; value that came in edx
-    mov DWORD PTR [rcx+rdx], eax     ; save it
+    # num a
+    cmp byte ptr [rip + lucky_defined0], 0
+    jne lucky_redeclared
+    mov eax, 3
+    mov dword ptr [rip + lucky_var0], eax
+    mov byte ptr [rip + lucky_defined0], 1
 ```
-
-`lucky_assign` saves the new value of `c` in the same way.
 
 ### Arithmetic
 
-Inside `lucky_add`:
+`num c = a + b;` loads `a`, keeps it on the stack, loads `b`, and adds them:
 
 ```asm
-    add rax, rdx
-    mov rcx, rax
-    call "lucky_checked"
+    mov eax, dword ptr [rip + lucky_var0]
+    push rax
+    cmp byte ptr [rip + lucky_defined1], 0
+    je lucky_undefined
+    mov eax, dword ptr [rip + lucky_var1]
+    mov ecx, eax
+    pop rax
+    add eax, ecx
+    jo lucky_overflow
+    mov dword ptr [rip + lucky_var2], eax
 ```
-
-Inside `lucky_sub`:
-
-```asm
-    sub rax, rdx
-    mov rcx, rax
-    call "lucky_checked"
-```
-
-The operation uses 64 bits, and then `lucky_checked` verifies that the result fits in 32 bits.
 
 ### Loop and jumps
 
 ```asm
-    mov edx, 3
-    mov ecx, 0
-    call "lucky_declare"             ; a = 3
-    mov edx, 5
-    mov ecx, 1
-    call "lucky_declare"             ; b = 5
-    mov ecx, 1
-    call "lucky_get"                 ; read b
-    mov ebx, eax
-    mov ecx, 0
-    call "lucky_get"                 ; read a
-    mov edx, ebx
+    # wap
+    jmp .Lwap_check0
+.Lwap_body0:
+    # c = ...
+    cmp byte ptr [rip + lucky_defined2], 0
+    je lucky_undefined
+    cmp byte ptr [rip + lucky_defined2], 0
+    je lucky_undefined
+    mov eax, dword ptr [rip + lucky_var2]
+    push rax
+    mov eax, 1
     mov ecx, eax
-    call "lucky_add"                 ; a + b
-    mov edx, eax
-    mov ecx, 2
-    call "lucky_declare"             ; c = a + b
-    jmp .L20                         ; check the condition first
-.L21:                                ; loop body
-    mov ecx, 2
-    call "lucky_get"
-    mov edx, 1
+    pop rax
+    sub eax, ecx
+    jo lucky_overflow
+    mov dword ptr [rip + lucky_var2], eax
+.Lwap_check0:
+    cmp byte ptr [rip + lucky_defined2], 0
+    je lucky_undefined
+    mov eax, dword ptr [rip + lucky_var2]
+    push rax
+    mov eax, 0
     mov ecx, eax
-    call "lucky_sub"                 ; c - 1
-    mov edx, eax
-    mov ecx, 2
-    call "lucky_assign"              ; c = c - 1
-.L20:                                ; loop condition
-    mov ecx, 2
-    call "lucky_get"
-    test eax, eax                    ; compare c with zero
-    jg .L21                          ; repeat while c > 0
+    pop rax
+    cmp eax, ecx
+    jg .Lwap_body0
 ```
 
-`jmp` goes to the condition before the first iteration. `jg` goes back to the body while `c` is greater than zero.
+`jmp` goes to the condition before the first iteration. `cmp` compares `c` with zero, and `jg` goes back to the body while `c` is greater. The two checks at the start of the body are one for the variable being assigned and one for the variable being read.
+
+### Errors
+
+The assembly stops with the same errors as the C target: integer overflow, undefined variable, and variable already declared.
 
 ## 3. Run and results
 
@@ -158,7 +185,7 @@ gcc build/midterm.s -o build/midterm.exe
 ./build/midterm.exe
 ```
 
-The screenshots were taken on Windows with GCC 16.2.0, at commit `1a8edfe`.
+The screenshots were taken on Windows with GCC 16.2.0, at commit `8f74d11`.
 
 All tests pass:
 
@@ -184,17 +211,17 @@ The interpreter trace shows `c` going from 8 to 0 and ending with `wap false`:
 | Syntax analysis | Checks the order of the tokens and builds the AST. |
 | Semantic analysis | Checks meaning, for example if a variable exists. Lucky does these checks while the program runs, not in a separate pass. |
 | Optimization | Improves the program without changing what it does. Lucky has optional constant folding. |
-| Code generation | Produces the target code: first C, then assembly with GCC. |
+| Code generation | Produces the target code. Here the AST becomes assembly, and GCC assembles and links it. |
 
 ### Why constant folding changes nothing here
 
-Constant folding only calculates operations between literals, such as `7 * 2`. Here `a + b` and `c - 1` use variables, and the optimizer does not follow their values. The assembly with and without `--optimize` is identical. GCC also runs with `-O0`, so it does not optimize either.
+Constant folding only calculates operations between literals, such as `7 * 2`. Here `a + b` and `c - 1` use variables, and the optimizer does not follow their values. The assembly with and without `--optimize` is identical. GCC only assembles the file, so it does not optimize it.
 
 ![Comparison of the assembly with and without optimization](midterm-04-constant-folding.png)
 
 ### JIT and AOT
 
-An ahead-of-time (AOT) compiler creates machine code before the program runs. That is what happens here: GCC builds the executable first. It starts fast, but the build is made for one target.
+An ahead-of-time (AOT) compiler creates machine code before the program runs. That is what happens here: the assembly is generated and assembled first. It starts fast, but the build is made for one target.
 
 A just-in-time (JIT) compiler creates machine code while the program runs. It can use information from that run to optimize code that repeats, but compiling takes time during execution. Lucky does not have a JIT.
 
@@ -240,11 +267,6 @@ while (shouldRepeat) {
 
 `left` and `right` are now `optimizedLeft` and `optimizedRight`. `a` and `b` are now `leftNumber` and `rightNumber`.
 
-### Small fixes
-
-- If GCC cannot run, the error now says why.
-- The assembler test removes its temporary files even when it fails.
-
 ## What I would improve
 
-Generate the assembly directly from the AST, without going through C. I would also remove the repeated `instanceof` checks and treat multiplication like the other binary operations.
+Use registers instead of pushing every left operand to the stack, remove the repeated checks, and support Linux. In the Java code, I would remove the repeated `instanceof` checks and treat multiplication like the other binary operations.

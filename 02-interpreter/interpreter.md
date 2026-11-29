@@ -87,7 +87,7 @@ src/main/java/lucky/
   parser/             AST construction
   runtime/            interpretation and trace
   optimizer/          constant folding
-  transpiler/         C generation
+  transpiler/         C and assembly generation
   Lucky.java          interpreter entry point
   Transpile.java      transpiler entry point
 src/test/java/lucky/  tests
