@@ -1,8 +1,8 @@
 # 3. C transpiler and optimization
 
-I chose C as the target because the course guide accepts C and it offers a route toward the later WebAssembly stage. The transpiler is implemented in Java and reuses the same lexer, parser, and AST as the interpreter.
+I chose C as the target because the course guide accepts C. The later WebAssembly stage does not use this C code: it is generated directly from the AST. The transpiler is implemented in Java and reuses the same lexer, parser, and AST as the interpreter.
 
-`CTranspiler` implements the `Transpiler` interface: it receives a `Program` and returns source text. The [assembly target](../04-capstone-mid-term/capstone-mid-term) implements the same contract and generates its code directly from the AST, without going through C.
+`CTranspiler` implements the `Transpiler` interface: it receives a `Program` and returns source text. The [assembly](../04-capstone-mid-term/capstone-mid-term) and [WebAssembly](../05-webassembly/webassembly) targets implement the same contract and generate their code directly from the AST, without going through C.
 
 ```mermaid
 flowchart LR
@@ -39,7 +39,9 @@ gcc -std=c11 -Wall -Wextra -Werror build/lucky-optimized.c -o build/lucky-optimi
 
 I compiled and executed both versions locally and compared their output with the interpreter. All three produced the same 14 lines, from `14` to `1`. GCC must be available on `PATH`.
 
-The test suite also covers undefined variables, duplicate declarations, arithmetic overflow, the minimum 32-bit value, and output filenames beginning with `--`. No new screenshot has been added for the transpiler yet.
+The test suite also covers undefined variables, duplicate declarations, arithmetic overflow, the minimum 32-bit value, and output filenames beginning with `--`.
+
+![Generating, compiling, and running the C code, with and without optimization](transpiler-c-run.png)
 
 ## What the transpiler generates
 
@@ -102,12 +104,6 @@ flowchart LR
     before --> fold["ConstantFolder"] --> after
 ```
 
-```mermaid
-flowchart LR
-    before["Before: 7 * 2"] --> fold["Calculate at transpilation time"]
-    fold --> after["After: 14"]
-```
-
 The first declaration in generated C changes from:
 
 ```c
@@ -124,4 +120,4 @@ Both produce the same value. I fold only arithmetic expressions made entirely of
 
 ## Limits
 
-The C generator follows the current Lucky language subset and uses checked 32-bit arithmetic. It does not generate the interpreter's step-by-step trace. Its error messages are shorter. If several errors are possible, reporting order can differ: C does not guarantee the order of operand evaluation, and the generated code evaluates an assignment value before checking its target. The project does not yet produce WebAssembly or implement interactive Lucky input. The source file is the input used for this demonstration.
+The C generator follows the current Lucky language subset and uses checked 32-bit arithmetic. It does not generate the interpreter's step-by-step trace. Its error messages are shorter. If several errors are possible, reporting order can differ: C does not guarantee the order of operand evaluation, and the generated code evaluates an assignment value before checking its target. WebAssembly is generated directly from the AST, not from this C code. Lucky has no interactive input statement; the source file is the input used for this demonstration.

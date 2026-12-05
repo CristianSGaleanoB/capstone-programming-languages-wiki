@@ -34,6 +34,8 @@ private static final Map<String, Transpiler> TARGETS = Map.of(
     "asm", new AssemblerTranspiler());
 ```
 
+This is the code at commit `8f74d11`, the midterm delivery. The [WebAssembly](../05-webassembly/webassembly) stage later added a `bytes` method to the interface for binary output, and the `wat` and `wasm` targets to the map.
+
 ## 1. Grammar
 
 ```text

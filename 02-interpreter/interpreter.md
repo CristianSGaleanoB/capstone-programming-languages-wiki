@@ -41,7 +41,7 @@ flowchart TD
     declaration -.-> interpreter["Interpreter evaluates 7 * 2 and stores luckyAge = 14"]
 ```
 
-The AST represents the operation so the interpreter, optimizer, and C generator can process the same program structure. Building the tree does not execute the multiplication.
+The AST represents the operation so the interpreter, the optimizer, and every transpiler (C, assembly, WAT, and `.wasm`) can process the same program structure. Building the tree does not execute the multiplication.
 
 ## How a loop ends
 
@@ -67,15 +67,31 @@ powershell -NoProfile -File scripts/test.ps1
 java -cp build/classes lucky.Lucky examples/lucky.lky
 ```
 
-The first command compiles the code and runs the tests. C integration tests are reported as skipped if GCC is unavailable. The second command interprets the example. `bark` writes to standard output; the trace is written to standard error.
+The first command compiles the code and runs the tests. If Node.js or GCC is unavailable, it reports which tests were skipped. The second command interprets the example. `bark` writes to standard output; the trace is written to standard error.
 
 ## Observed execution
 
-The example was executed with `luckyAge = 7 * 2`. It printed 14 down to 1 and exited successfully. The trace ended with `countdown=0`, while `luckyAge` remained 14.
+The example was executed with `luckyAge = 7 * 2`. It printed 14 down to 1 and exited successfully. Each trace line shows the step, the action, and the state of every variable after it. These are the first and last lines of the 47-step trace:
 
-![Screenshot of the interpreter execution](image.png)
+```text
+[trace] Step 1: declare luckyAge = 14 | State: {luckyAge=14}
+[trace] Step 2: declare countdown = 14 | State: {luckyAge=14, countdown=14}
+[trace] Step 3: declare finish = 0 | State: {luckyAge=14, countdown=14, finish=0}
+[trace] Step 4: if true | State: {luckyAge=14, countdown=14, finish=0}
+[trace] Step 5: wap true | State: {luckyAge=14, countdown=14, finish=0}
+[trace] Step 6: bark 14 | State: {luckyAge=14, countdown=14, finish=0}
+...
+[trace] Step 44: wap true | State: {luckyAge=14, countdown=1, finish=0}
+[trace] Step 45: bark 1 | State: {luckyAge=14, countdown=1, finish=0}
+[trace] Step 46: assign countdown = 0 | State: {luckyAge=14, countdown=0, finish=0}
+[trace] Step 47: wap false | State: {luckyAge=14, countdown=0, finish=0}
+```
 
-The screenshot above is the existing evidence from the interpreter work. It is not evidence of a C or WebAssembly execution.
+The loop ends at step 47, when `wap` checks `countdown > finish` and gets `false`. `luckyAge` stays 14 the whole time.
+
+The screenshot sends the trace (standard error) to a file and shows it after the `bark` output (standard output), so the two streams do not mix on screen:
+
+![Interpreter output, then the full trace](interpreter-trace.png)
 
 ## Code organization
 
@@ -87,9 +103,12 @@ src/main/java/lucky/
   parser/             AST construction
   runtime/            interpretation and trace
   optimizer/          constant folding
-  transpiler/         C and assembly generation
+  transpiler/         C, assembly, WAT, and .wasm generation
   Lucky.java          interpreter entry point
-  Transpile.java      transpiler entry point
-src/test/java/lucky/  tests
+  Transpile.java      transpiler entry point (--target=c|asm|wat|wasm)
+src/test/java/lucky/  one test class per stage
 examples/             Lucky input programs
+web/                  browser page and JavaScript host
+scripts/              test script, build tool, server, .wasm runner
+package.json          npm scripts of the build
 ```

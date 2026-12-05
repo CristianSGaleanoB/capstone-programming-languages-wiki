@@ -56,8 +56,33 @@ flowchart TD
     multiply --> right["Number: 2"]
 ```
 
+The whole example becomes a `Program` with four statements. The `if` and the `wap` keep their condition and a list of statements as their body:
+
+```mermaid
+flowchart TD
+    program["Program"] --> d1["Declaration: luckyAge"]
+    program --> d2["Declaration: countdown"]
+    program --> d3["Declaration: finish"]
+    program --> ifNode["IfStatement"]
+    d1 --> mul["MultiplyExpression: 7 * 2"]
+    d2 --> var1["VariableExpression: luckyAge"]
+    d3 --> zero["NumberExpression: 0"]
+    ifNode --> cond1["BinaryExpression: countdown > finish"]
+    ifNode --> wap["Wap"]
+    wap --> cond2["BinaryExpression: countdown > finish"]
+    wap --> bark["Bark: countdown"]
+    wap --> assign["Assignment: countdown"]
+    assign --> minus["BinaryExpression: countdown - 1"]
+```
+
+Each node is a Java `record` in `lucky.ast`. This is the parser output for the first statement, printed with the record's `toString`:
+
+```text
+Declaration[name=luckyAge, initializer=MultiplyExpression[left=NumberExpression[value=7], right=NumberExpression[value=2]]]
+```
+
 ## Rules and limits
 
-Variables hold signed 32-bit integers and share one program-wide environment, including inside blocks. A variable must be declared before use. Duplicate declarations and arithmetic overflow produce errors. Integer literals cannot exceed `2147483647`, including the magnitude following a unary minus. Multiplication takes precedence over addition and subtraction. Conditions require parentheses; simple statements end with `;`.
+Variables hold signed 32-bit integers and share one program-wide environment, including inside blocks. A variable must be declared before use. Duplicate declarations and arithmetic overflow produce errors. Integer literals cannot exceed `2147483647`, including the magnitude following a unary minus. Multiplication takes precedence over addition and subtraction. Conditions require parentheses; simple statements end with `;`. The body of `if` and `wap` is a block between `{` and `}`, and it can contain any statement, including another `wap`.
 
-This version has no decimals, strings, functions, arrays, `else`, division, or grouping parentheses in arithmetic expressions. It has no interactive input statement. A `wap` loop can run forever if its condition never becomes false.
+This version has no decimals, strings, comments, functions, arrays, `else`, division, or grouping parentheses in arithmetic expressions. It has no interactive input statement. A `wap` loop can run forever if its condition never becomes false.
