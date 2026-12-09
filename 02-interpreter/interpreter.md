@@ -23,7 +23,7 @@ flowchart LR
 | `Program` | Holds the ordered list of statements. |
 | `Interpreter` | Evaluates expressions and executes declarations, assignments, `if`, `wap`, and `bark`. |
 
-`Expression` and `Statement` are Java interfaces used as common types for AST nodes. The interpreter stores variables in a map. Its trace records declarations, assignments, output, condition results, and the current state.
+`Expression` and `Statement` are Java interfaces used as common types for AST nodes. The host language is Java, and the Java Virtual Machine is the bridge to the computer. A Lucky variable is an entry in a Java `Map<String, Integer>`, and `bark` sends its value to the console through Java output. Its trace records declarations, assignments, output, condition results, and the current state.
 
 ## Follow one declaration
 

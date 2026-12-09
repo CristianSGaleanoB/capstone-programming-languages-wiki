@@ -81,6 +81,8 @@ Each node is a Java `record` in `lucky.ast`. This is the parser output for the f
 Declaration[name=luckyAge, initializer=MultiplyExpression[left=NumberExpression[value=7], right=NumberExpression[value=2]]]
 ```
 
+Every tool reads this same tree. The interpreter executes it, `ConstantFolder` rewrites it, and the C, assembly, and WebAssembly generators each turn it into their own output. None of them reads the source text again, so the program is parsed once.
+
 ## Rules and limits
 
 Variables hold signed 32-bit integers and share one program-wide environment, including inside blocks. A variable must be declared before use. Duplicate declarations and arithmetic overflow produce errors. Integer literals cannot exceed `2147483647`, including the magnitude following a unary minus. Multiplication takes precedence over addition and subtraction. Conditions require parentheses; simple statements end with `;`. The body of `if` and `wap` is a block between `{` and `}`, and it can contain any statement, including another `wap`.
