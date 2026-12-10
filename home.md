@@ -25,8 +25,8 @@ flowchart LR
 | Interpreter and trace | Implemented | [Interpreter](02-interpreter/interpreter) |
 | C transpiler and optimization | Implemented | [C transpiler and optimization](03-transpiler/design) |
 | Midterm assembly translation | Implemented | [Capstone Mid Term](04-capstone-mid-term/capstone-mid-term) |
-| WebAssembly | Implemented, not merged yet | [WebAssembly](05-webassembly/webassembly) |
-| Build tool | Implemented, not merged yet | [Build tool](06-build-tool/build-tool) |
+| WebAssembly | Implemented and merged | [WebAssembly](05-webassembly/webassembly) |
+| Build tool | Implemented and merged | [Build tool](06-build-tool/build-tool) |
 | Final reflection | Future stage | See the course guide |
 
 ## Course topics in Lucky
@@ -50,4 +50,4 @@ flowchart LR
 | Transpiling | C source code | After GCC compiles the C file |
 | Compiling to a low-level target | x86-64 assembly or a WebAssembly module | After GCC assembles it, or when the browser loads the module |
 
-I keep the code in the [Lucky repository](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). The midterm changes are in merge request !1 until it is merged into `main`.
+I keep the code in the [Lucky repository](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone). All stages are merged into `main`: the midterm in [merge request !1](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone/-/merge_requests/1), and WebAssembly with the build tool in [merge request !2](https://gitlab.com/jala-university1/cohort-3/ES.CSPR-366.GA.T2.26.M3/SC/cristian.galeano/capstone/-/merge_requests/2).
