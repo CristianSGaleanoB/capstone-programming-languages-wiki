@@ -19,6 +19,8 @@ flowchart LR
     build -.-> dist["dist/ folder"]
 ```
 
+The [Architecture](architecture/architecture) page shows the same toolchain with C4 diagrams: context, containers, and components.
+
 | Stage | Status | Documentation |
 |-------|--------|---------------|
 | Language design | Implemented | [Lucky language](01-language/language) |
