@@ -29,7 +29,7 @@ The [Architecture](architecture/architecture) page shows the same toolchain with
 | Midterm assembly translation | Implemented | [Capstone Mid Term](04-capstone-mid-term/capstone-mid-term) |
 | WebAssembly | Implemented and merged | [WebAssembly](05-webassembly/webassembly) |
 | Build tool | Implemented and merged | [Build tool](06-build-tool/build-tool) |
-| Final reflection | Future stage | See the course guide |
+| Part 7: Final reflection | Written | [Final reflection](07-final-reflection/final-reflection) |
 
 ## Course topics in Lucky
 
